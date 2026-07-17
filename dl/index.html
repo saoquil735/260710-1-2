@@ -1,0 +1,760 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>俄羅斯方塊</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #1a1a2e;
+  color: #fff;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+}
+
+#app {
+  text-align: center;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ── Logo ── */
+.logo {
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  margin-bottom: 16px;
+  color: #fff;
+  text-shadow: 0 0 20px rgba(255,255,255,0.15);
+}
+
+.logo-sub {
+  font-size: 14px;
+  color: #888;
+  margin-bottom: 40px;
+  letter-spacing: 2px;
+}
+
+/* ── Buttons ── */
+.btn {
+  background: #FFFFFF;
+  color: #1a1a2e;
+  border: 2px solid #494949;
+  padding: 10px 28px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.btn:hover {
+  transform: scale(1.03);
+  box-shadow: 0 0 12px rgba(255,255,255,0.2);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-small {
+  padding: 6px 16px;
+  font-size: 13px;
+}
+
+/* ── Start screen ── */
+#start-screen .btn + .btn {
+  margin-left: 16px;
+}
+
+/* ── Game screen ── */
+#game-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Score bar */
+#score-bar {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+#score-bar span {
+  color: #f0c040;
+}
+
+/* 8×8 Grid */
+#grid {
+  display: grid;
+  grid-template-columns: repeat(8, 48px);
+  grid-template-rows: repeat(8, 48px);
+  border: 3px solid #494949;
+  gap: 0;
+  background: #111122;
+}
+
+.cell {
+  width: 48px;
+  height: 48px;
+  border: 1px solid #494949;
+  background: transparent;
+}
+.cell.filled {
+  border-color: #494949;
+}
+
+/* ── Pieces preview area ── */
+#pieces-area {
+  display: flex;
+  gap: 20px;
+  padding: 8px 12px;
+  min-height: 80px;
+  align-items: center;
+  justify-content: center;
+}
+
+.piece-preview {
+  padding: 4px;
+  cursor: grab;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  transition: transform 0.1s;
+}
+.piece-preview:hover {
+  border-color: #888;
+  transform: scale(1.05);
+}
+.piece-preview.dragging {
+  opacity: 0.4;
+}
+
+.cell.drag-over {
+  outline: 2px solid rgba(255,255,255,0.3);
+  outline-offset: -2px;
+}
+.piece-preview.placed {
+  opacity: 0.25;
+  cursor: default;
+  transform: none;
+}
+
+.piece-preview .mini-grid {
+  display: grid;
+  gap: 1px;
+}
+.piece-preview .mini-cell {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── Rotation hint ── */
+#rotate-hint {
+  font-size: 11px;
+  color: #666;
+  margin-top: -4px;
+}
+
+/* ── Game over overlay ── */
+#gameover-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+}
+#gameover-box {
+  background: #1a1a2e;
+  border: 3px solid #494949;
+  padding: 40px 50px;
+  text-align: center;
+}
+#gameover-box h2 {
+  font-size: 40px;
+  margin-bottom: 24px;
+  letter-spacing: 3px;
+}
+#gameover-box .btn + .btn {
+  margin-left: 12px;
+}
+
+/* ── Level-up overlay ── */
+#levelup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+}
+#levelup-box {
+  background: #1a1a2e;
+  border: 3px solid #494949;
+  padding: 40px 50px;
+  text-align: center;
+}
+#levelup-box h2 {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+#levelup-box p {
+  color: #aaa;
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+#levelup-box .btn + .btn {
+  margin-left: 12px;
+}
+
+/* ── Level select modal ── */
+#level-select-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 200;
+}
+#level-select-box {
+  background: #1a1a2e;
+  border: 3px solid #494949;
+  padding: 30px 36px;
+  max-width: 520px;
+  width: 90%;
+}
+#level-select-box h2 {
+  font-size: 28px;
+  margin-bottom: 20px;
+}
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.level-btn {
+  background: #FFFFFF;
+  color: #1a1a2e;
+  border: 2px solid #494949;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: 0.1s;
+}
+.level-btn:hover:not(:disabled) {
+  transform: scale(1.05);
+}
+.level-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  background: #555;
+  color: #999;
+  border-color: #555;
+}
+.level-btn.current {
+  outline: 3px solid #f0c040;
+  outline-offset: -3px;
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ==================== START SCREEN ==================== -->
+  <div id="start-screen">
+    <div class="logo">TETRA</div>
+    <div class="logo-sub">─ 俄羅斯方塊 ─</div>
+    <button class="btn" id="start-btn">START</button>
+    <button class="btn" id="start-level-btn">LEVEL</button>
+  </div>
+
+  <!-- ==================== GAME SCREEN ==================== -->
+  <div id="game-screen" class="hidden">
+    <div id="score-bar">
+      SCORE: <span id="score-display">0</span>
+      &nbsp;&nbsp;|&nbsp;&nbsp;
+      LEVEL: <span id="level-display">1</span>
+    </div>
+
+    <div id="grid"></div>
+
+    <div id="pieces-area"></div>
+    <div id="rotate-hint">Right-click to rotate &nbsp;|&nbsp; R during drag to rotate</div>
+  </div>
+
+  <!-- ==================== GAME OVER ==================== -->
+  <div id="gameover-overlay" class="hidden">
+    <div id="gameover-box">
+      <h2>GAME OVER</h2>
+      <button class="btn" id="again-btn">AGAIN</button>
+      <button class="btn" id="gameover-level-btn">LEVEL</button>
+    </div>
+  </div>
+
+  <!-- ==================== LEVEL UP ==================== -->
+  <div id="levelup-overlay" class="hidden">
+    <div id="levelup-box">
+      <h2>LEVEL UP!</h2>
+      <p id="levelup-msg"></p>
+      <button class="btn" id="continue-btn">CONTINUE</button>
+      <button class="btn" id="levelup-level-btn">LEVEL</button>
+    </div>
+  </div>
+
+  <!-- ==================== LEVEL SELECT ==================== -->
+  <div id="level-select-overlay" class="hidden">
+    <div id="level-select-box">
+      <h2>SELECT LEVEL</h2>
+      <div class="level-grid" id="level-grid"></div>
+      <button class="btn btn-small" id="close-level-btn">CLOSE</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── Constants ────────────────────────────────────────────
+const ROWS = 8;
+const COLS = 8;
+const TOTAL_LEVELS = 30;
+const COLORS = ['#ADD8E6','#D6CADD','#8FD8D8','#FFFF99','#FAD6A5','#EDCDC2','#F3D9DF'];
+const POINTS_PER_LINE = 100;
+const PIECE_NAMES = ['I','O','T','S','Z','J','L'];
+
+// ─── Tetromino shape definitions ──────────────────────────
+function rotateCW(m) {
+  const r = m.length, c = m[0].length, res = [];
+  for (let x = 0; x < c; x++) {
+    const row = [];
+    for (let y = r - 1; y >= 0; y--) row.push(m[y][x]);
+    res.push(row);
+  }
+  return res;
+}
+
+function uniqueRotations(base) {
+  const res = [base];
+  let cur = base;
+  for (let i = 0; i < 3; i++) {
+    cur = rotateCW(cur);
+    if (!res.some(s => JSON.stringify(s) === JSON.stringify(cur))) res.push(cur);
+  }
+  return res;
+}
+
+const BASE_SHAPES = {
+  I: [[1,1,1,1]],
+  O: [[1,1],[1,1]],
+  T: [[0,1,0],[1,1,1]],
+  S: [[0,1,1],[1,1,0]],
+  Z: [[1,1,0],[0,1,1]],
+  J: [[1,0,0],[1,1,1]],
+  L: [[0,0,1],[1,1,1]],
+};
+
+const ROTATIONS = {};
+for (const name of PIECE_NAMES) {
+  ROTATIONS[name] = uniqueRotations(BASE_SHAPES[name]);
+}
+
+// ─── State ────────────────────────────────────────────────
+let grid = [];
+let score = 0;
+let currentLevel = 1;
+let maxUnlocked = 1;
+let pieces = [];           // array of 3 { type, shape, color, rotIdx } or null
+let draggedIdx = -1;       // index of piece being dragged
+
+// ─── DOM refs ─────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const startScreen  = $('start-screen');
+const gameScreen   = $('game-screen');
+const gridEl       = $('grid');
+const piecesArea   = $('pieces-area');
+const scoreDisplay = $('score-display');
+const levelDisplay = $('level-display');
+const goOverlay    = $('gameover-overlay');
+const luOverlay    = $('levelup-overlay');
+const levelupMsg   = $('levelup-msg');
+const lsOverlay    = $('level-select-overlay');
+const levelGrid    = $('level-grid');
+
+// ─── Helpers ──────────────────────────────────────────────
+function randColor() {
+  return COLORS[Math.floor(Math.random() * COLORS.length)];
+}
+
+function randomPiece() {
+  const type = PIECE_NAMES[Math.floor(Math.random() * PIECE_NAMES.length)];
+  const rots = ROTATIONS[type];
+  const rotIdx = Math.floor(Math.random() * rots.length);
+  return { type, shape: rots[rotIdx], color: randColor(), rotIdx, rots };
+}
+
+function randomPieces() {
+  return [randomPiece(), randomPiece(), randomPiece()];
+}
+
+// ─── Placement helpers ────────────────────────────────────
+function canPlace(row, col, shape) {
+  for (let r = 0; r < shape.length; r++) {
+    for (let c = 0; c < shape[r].length; c++) {
+      if (!shape[r][c]) continue;
+      const gr = row + r, gc = col + c;
+      if (gr >= ROWS || gc >= COLS) return false;
+      if (grid[gr][gc] !== null) return false;
+    }
+  }
+  return true;
+}
+
+function getOccupiedCells(row, col, shape) {
+  const cells = [];
+  for (let r = 0; r < shape.length; r++) {
+    for (let c = 0; c < shape[r].length; c++) {
+      if (shape[r][c]) cells.push({ r: row + r, c: col + c });
+    }
+  }
+  return cells;
+}
+
+function canPlaceAnywhere(piece) {
+  for (let r = 0; r <= ROWS - piece.shape.length; r++) {
+    for (let c = 0; c <= COLS - piece.shape[0].length; c++) {
+      if (canPlace(r, c, piece.shape)) return true;
+    }
+  }
+  return false;
+}
+
+// ─── Grid rendering ───────────────────────────────────────
+function renderGrid() {
+  gridEl.innerHTML = '';
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (grid[r][c] ? ' filled' : '');
+      if (grid[r][c]) cell.style.background = grid[r][c];
+      gridEl.appendChild(cell);
+    }
+  }
+}
+
+function updateGridVisuals() {
+  const cells = gridEl.querySelectorAll('.cell');
+  let i = 0;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      cells[i].className = 'cell' + (grid[r][c] ? ' filled' : '');
+      if (grid[r][c]) cells[i].style.background = grid[r][c];
+      else cells[i].style.background = '';
+      i++;
+    }
+  }
+}
+
+// ─── Grid-level drag events ──────────────────────────────
+function gridCellFromPos(clientX, clientY) {
+  const rect = gridEl.getBoundingClientRect();
+  const x = clientX - rect.left - 3;
+  const y = clientY - rect.top - 3;
+  const col = Math.floor(x / 48);
+  const row = Math.floor(y / 48);
+  if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return null;
+  return { row, col };
+}
+
+function clearDragHighlight() {
+  gridEl.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+}
+
+gridEl.addEventListener('dragover', e => {
+  e.preventDefault();
+  const pos = gridCellFromPos(e.clientX, e.clientY);
+  clearDragHighlight();
+  if (pos) {
+    const idx = gridEl.children.item(pos.row * COLS + pos.col);
+    if (idx && !grid[pos.row][pos.col]) idx.classList.add('drag-over');
+  }
+});
+
+gridEl.addEventListener('dragleave', e => {
+  if (!gridEl.contains(e.relatedTarget)) clearDragHighlight();
+});
+
+gridEl.addEventListener('drop', e => {
+  e.preventDefault();
+  clearDragHighlight();
+  const pos = gridCellFromPos(e.clientX, e.clientY);
+  if (!pos) return;
+  const idx = draggedIdx >= 0 && pieces[draggedIdx] ? draggedIdx : +e.dataTransfer.getData('text/plain');
+  if (isNaN(idx) || !pieces[idx]) return;
+  if (!canPlace(pos.row, pos.col, pieces[idx].shape)) return;
+  placePiece(pos.row, pos.col, idx);
+});
+
+// ─── Pieces rendering ─────────────────────────────────────
+function renderPieces() {
+  piecesArea.innerHTML = '';
+  pieces.forEach((piece, idx) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'piece-preview';
+    if (!piece) {
+      wrapper.classList.add('placed');
+    }
+    if (piece && idx === draggedIdx) {
+      wrapper.classList.add('dragging');
+    }
+
+    const mini = document.createElement('div');
+    mini.className = 'mini-grid';
+    if (piece) {
+      const rows = piece.shape.length;
+      const cols = piece.shape[0].length;
+      mini.style.gridTemplateColumns = `repeat(${cols}, 18px)`;
+      mini.style.gridTemplateRows = `repeat(${rows}, 18px)`;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'mini-cell';
+          if (piece.shape[r][c]) {
+            cell.style.background = piece.color;
+          } else {
+            cell.style.background = 'transparent';
+            cell.style.borderColor = 'transparent';
+          }
+          mini.appendChild(cell);
+        }
+      }
+    }
+    wrapper.appendChild(mini);
+
+    if (piece) {
+      wrapper.draggable = true;
+      wrapper.addEventListener('dragstart', e => {
+        draggedIdx = idx;
+        e.dataTransfer.setData('text/plain', String(idx));
+        wrapper.classList.add('dragging');
+      });
+      wrapper.addEventListener('dragend', () => {
+        draggedIdx = -1;
+        wrapper.classList.remove('dragging');
+      });
+      wrapper.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        rotatePiece(idx);
+      });
+    }
+
+    piecesArea.appendChild(wrapper);
+  });
+}
+
+// ─── Piece rotation ──────────────────────────────────────
+function rotatePiece(idx) {
+  if (idx < 0 || idx >= pieces.length || !pieces[idx]) return;
+  const p = pieces[idx];
+  p.rotIdx = (p.rotIdx + 1) % p.rots.length;
+  p.shape = p.rots[p.rotIdx];
+  renderPieces();
+}
+
+// ─── Place piece ──────────────────────────────────────────
+function placePiece(row, col, idx) {
+  const piece = pieces[idx];
+  if (!piece) return;
+
+  const cells = getOccupiedCells(row, col, piece.shape);
+  for (const { r, c } of cells) {
+    grid[r][c] = piece.color;
+  }
+
+  pieces[idx] = null;
+  draggedIdx = -1;
+  updateGridVisuals();
+  renderPieces();
+
+  checkLines();
+
+  // Check game over — remaining pieces can't be placed
+  if (pieces.some(p => p !== null) && !pieces.some(p => p && canPlaceAnywhere(p))) {
+    showGameOver();
+    return;
+  }
+
+  // Check if all 3 placed
+  if (pieces.every(p => p === null)) {
+    if (isGridFull()) {
+      showGameOver();
+      return;
+    }
+    pieces = randomPieces();
+    renderPieces();
+    if (!pieces.some(p => canPlaceAnywhere(p))) {
+      showGameOver();
+    }
+  }
+}
+
+// ─── Line clearing ────────────────────────────────────────
+function checkLines() {
+  let cleared = [];
+  for (let r = 0; r < ROWS; r++) {
+    if (grid[r].every(cell => cell !== null)) cleared.push(r);
+  }
+  if (cleared.length === 0) return;
+
+  let pts = cleared.length * POINTS_PER_LINE;
+  if (cleared.length >= 2) {
+    pts = Math.floor(pts * (0.1 * cleared.length + 1));
+  }
+  score += pts;
+  scoreDisplay.textContent = score;
+
+  for (const row of cleared) {
+    for (let c = 0; c < COLS; c++) {
+      grid[row][c] = null;
+    }
+  }
+  updateGridVisuals();
+  checkLevelUp();
+}
+
+// ─── Grid full check ──────────────────────────────────────
+function isGridFull() {
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] === null) return false;
+    }
+  }
+  return true;
+}
+
+// ─── Level system ─────────────────────────────────────────
+function checkLevelUp() {
+  let unlocked = false;
+  for (let lvl = currentLevel + 1; lvl <= TOTAL_LEVELS; lvl++) {
+    if (score >= lvl * 1000 && lvl > maxUnlocked) {
+      maxUnlocked = lvl;
+      levelupMsg.textContent = `Level ${lvl} unlocked! Score required: ${lvl}×1000`;
+      unlocked = true;
+    }
+  }
+  if (unlocked) luOverlay.classList.remove('hidden');
+}
+
+function initGrid(level) {
+  grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
+  if (level > 1) {
+    const count = Math.min((level - 1) * 2, 50);
+    let placed = 0;
+    while (placed < count) {
+      const r = Math.floor(Math.random() * ROWS);
+      const c = Math.floor(Math.random() * COLS);
+      if (grid[r][c] === null) {
+        grid[r][c] = randColor();
+        placed++;
+      }
+    }
+    for (let r = 0; r < ROWS; r++) {
+      if (grid[r].every(cell => cell !== null)) {
+        for (let c = 0; c < COLS; c++) grid[r][c] = null;
+      }
+    }
+  }
+}
+
+function startLevel(level) {
+  currentLevel = level;
+  levelDisplay.textContent = level;
+  initGrid(level);
+  score = 0;
+  scoreDisplay.textContent = '0';
+  pieces = randomPieces();
+  draggedIdx = -1;
+  goOverlay.classList.add('hidden');
+  luOverlay.classList.add('hidden');
+  lsOverlay.classList.add('hidden');
+  startScreen.classList.add('hidden');
+  gameScreen.classList.remove('hidden');
+  renderGrid();
+  renderPieces();
+  if (!pieces.some(p => canPlaceAnywhere(p))) {
+    showGameOver();
+  }
+}
+
+// ─── Game Over ────────────────────────────────────────────
+function showGameOver() {
+  goOverlay.classList.remove('hidden');
+}
+
+// ─── Level select ─────────────────────────────────────────
+function openLevelSelect() {
+  levelGrid.innerHTML = '';
+  for (let i = 1; i <= TOTAL_LEVELS; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'level-btn';
+    if (i === currentLevel && startScreen.classList.contains('hidden')) {
+      btn.classList.add('current');
+    }
+    btn.textContent = i;
+    btn.disabled = i > maxUnlocked;
+    btn.addEventListener('click', () => startLevel(i));
+    levelGrid.appendChild(btn);
+  }
+  lsOverlay.classList.remove('hidden');
+}
+
+// ─── Keyboard ─────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'r' || e.key === 'R') {
+    if (draggedIdx >= 0) rotatePiece(draggedIdx);
+  }
+});
+
+// ─── Event listeners ──────────────────────────────────────
+$('start-btn').addEventListener('click', () => startLevel(1));
+$('start-level-btn').addEventListener('click', openLevelSelect);
+
+$('again-btn').addEventListener('click', () => startLevel(currentLevel));
+$('gameover-level-btn').addEventListener('click', openLevelSelect);
+
+$('continue-btn').addEventListener('click', () => {
+  luOverlay.classList.add('hidden');
+});
+$('levelup-level-btn').addEventListener('click', openLevelSelect);
+
+$('close-level-btn').addEventListener('click', () => {
+  lsOverlay.classList.add('hidden');
+});
+
+lsOverlay.addEventListener('click', e => {
+  if (e.target === lsOverlay) lsOverlay.classList.add('hidden');
+});
+
+// ─── Init ─────────────────────────────────────────────────
+startScreen.classList.remove('hidden');
+gameScreen.classList.add('hidden');
+</script>
+</body>
+</html>
